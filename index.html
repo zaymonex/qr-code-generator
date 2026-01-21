@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<title>QR Code Generator | GoQR API</title>
+<style>
+    * {
+        box-sizing: border-box;
+        font-family: 'Segoe UI', sans-serif;
+    }
+    body {
+        margin: 0;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        min-height: 100vh;
+        color: #333;
+    }
+    .container {
+        max-width: 1000px;
+        margin: auto;
+        padding: 20px;
+    }
+    .card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    }
+    h2 {
+        margin-top: 0;
+    }
+    .profile {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+    .profile img {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid #764ba2;
+    }
+    input[type="text"], input[type="file"] {
+        width: 100%;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        margin-top: 8px;
+    }
+    button {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: #fff;
+        border: none;
+        padding: 12px 18px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 15px;
+        margin-top: 10px;
+    }
+    button:hover {
+        opacity: 0.9;
+    }
+    .qr-preview {
+        text-align: center;
+        margin-top: 15px;
+    }
+    .qr-preview img {
+        max-width: 200px;
+        margin-bottom: 10px;
+    }
+    .history {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 15px;
+    }
+    .history-item {
+        background: #f7f7f7;
+        padding: 10px;
+        border-radius: 8px;
+        text-align: center;
+    }
+    .history-item img {
+        max-width: 120px;
+        margin-bottom: 8px;
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- Profile Section -->
+    <div class="card">
+        <h2>👤 Profile</h2>
+        <div class="profile">
+            <img id="profilePic" src="" alt="Profile Picture">
+            <div style="flex:1">
+                <input type="text" id="userName" placeholder="আপনার নাম লিখুন">
+                <input type="file" id="profileInput" accept="image/*">
+            </div>
+        </div>
+    </div>
+
+    <!-- QR Generator -->
+    <div class="card">
+        <h2>🔳 QR Code Generator</h2>
+        <input type="text" id="qrText" placeholder="টেক্সট লিখুন">
+        <button onclick="generateQR()">Generate QR Code</button>
+
+        <div class="qr-preview" id="preview">
+            <!-- QR Preview -->
+        </div>
+    </div>
+
+    <!-- History -->
+    <div class="card">
+        <h2>📜 QR History</h2>
+        <div class="history" id="history"></div>
+    </div>
+
+</div>
+
+<script>
+    const qrText = document.getElementById('qrText');
+    const preview = document.getElementById('preview');
+    const historyDiv = document.getElementById('history');
+    const userName = document.getElementById('userName');
+    const profilePic = document.getElementById('profilePic');
+    const profileInput = document.getElementById('profileInput');
+
+    // Load Profile
+    userName.value = localStorage.getItem('userName') || '';
+    profilePic.src = localStorage.getItem('profilePic') || 'https://via.placeholder.com/70';
+
+    userName.addEventListener('input', () => {
+        localStorage.setItem('userName', userName.value);
+    });
+
+    profileInput.addEventListener('change', () => {
+        const file = profileInput.files[0];
+        const reader = new FileReader();
+        reader.onload = () => {
+            localStorage.setItem('profilePic', reader.result);
+            profilePic.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+    });
+
+    function generateQR(text = qrText.value) {
+        if (!text) return alert('দয়া করে টেক্সট লিখুন');
+
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(text)}`;
+
+        preview.innerHTML = `
+            <img src="${qrUrl}">
+            <br>
+            <a href="${qrUrl}" download>
+                <button>Download QR Code</button>
+            </a>
+        `;
+
+        saveHistory(text, qrUrl);
+        loadHistory();
+    }
+
+    function saveHistory(text, url) {
+        let history = JSON.parse(localStorage.getItem('qrHistory')) || [];
+        history.unshift({ text, url });
+        localStorage.setItem('qrHistory', JSON.stringify(history));
+    }
+
+    function loadHistory() {
+        historyDiv.innerHTML = '';
+        const history = JSON.parse(localStorage.getItem('qrHistory')) || [];
+
+        history.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'history-item';
+            div.innerHTML = `
+                <img src="${item.url}">
+                <p>${item.text.substring(0, 20)}</p>
+                <button onclick="generateQR('${item.text.replace(/'/g, "\\'")}')">View</button>
+                <a href="${item.url}" download>
+                    <button>Download</button>
+                </a>
+            `;
+            historyDiv.appendChild(div);
+        });
+    }
+
+    loadHistory();
+</script>
+
+</body>
+</html>
